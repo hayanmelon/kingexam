@@ -3,16 +3,19 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:kingexam/data/dummy_questions.dart';
 import 'models/question.dart';
 import 'pages/home_page.dart';
+import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'pages/question_page.dart';
+import 'models/question.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   await Hive.initFlutter();
   Hive.registerAdapter(QuestionAdapter());
   await Hive.openBox<Question>('questions');
-  await Hive.openBox<int>('wrong_notes'); // 오답노트
-
-  await addDummyQuestions(); // ✅ 반드시 호출
-
+  await Hive.openBox<int>('wrong_notes');
   runApp(const MyApp());
 }
 

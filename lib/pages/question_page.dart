@@ -1,7 +1,8 @@
+// lib/pages/question_page.dart
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/question.dart';
-import 'wrong_note_page.dart'; // 오답노트 화면 import
+import 'wrong_note_page.dart';
 
 class QuestionPage extends StatefulWidget {
   final Question question;
@@ -15,10 +16,72 @@ class QuestionPage extends StatefulWidget {
 class _QuestionPageState extends State<QuestionPage> {
   int? selectedAnswer;
 
+  final CollectionReference wrongNotesCollection =
+      FirebaseFirestore.instance.collection('wrong_notes');
+
+  Future<void> _saveToWrongNotes() async {
+    final data = {
+      'id': widget.question.id,
+      'examType': widget.question.examType,
+      'subject': widget.question.subject,
+      'year': widget.question.year,
+      'question': widget.question.question,
+      'choices': widget.question.choices,
+      'correct': widget.question.correct,
+      'explanation': widget.question.explanation ?? '',
+      'selectedAnswer': selectedAnswer ?? 0,
+      'timestamp': FieldValue.serverTimestamp(),
+    };
+
+    // Firestore 문서 ID를 문제 ID로 지정
+    await wrongNotesCollection.doc(widget.question.id.toString()).set(data);
+  }
+
+  void _checkAnswer() {
+    if (selectedAnswer == null) return;
+
+    bool correct = selectedAnswer == widget.question.correct;
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(correct ? '정답!' : '오답'),
+        content: Text(widget.question.explanation ?? ''),
+        actions: [
+          TextButton(
+            child: const Text('오답노트에 저장하기'),
+            onPressed: () async {
+              await _saveToWrongNotes();
+              if (!mounted) return;
+              Navigator.pop(context); // 다이얼로그 닫기
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text('문제가 오답노트에 저장되었습니다.'),
+                  action: SnackBarAction(
+                    label: '보기',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const WrongNotePage()),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          TextButton(
+            child: const Text('닫기'),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final wrongBox = Hive.box<int>('wrong_notes');
-
     return Scaffold(
       appBar: AppBar(title: const Text('문제 풀이')),
       body: Padding(
@@ -41,59 +104,15 @@ class _QuestionPageState extends State<QuestionPage> {
             Row(
               children: [
                 ElevatedButton(
+                  onPressed: _checkAnswer,
                   child: const Text('정답 확인'),
-                  onPressed: () {
-                    bool correct = selectedAnswer == widget.question.correct;
-
-                    showDialog(
-                      context: context,
-                      builder: (_) => AlertDialog(
-                        title: Text(correct ? '정답!' : '오답'),
-                        content: Text(widget.question.explanation ?? ''),
-                        actions: [
-                          // 1️⃣ 오답노트에 저장하기 버튼
-                          TextButton(
-                            child: const Text('오답노트에 저장하기'),
-                            onPressed: () {
-                              final wrongBox = Hive.box<int>('wrong_notes');
-                              wrongBox.put(
-                                  widget.question.id, selectedAnswer ?? 0);
-
-                              Navigator.pop(context); // 다이얼로그 닫기
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text('문제가 오답노트에 저장되었습니다.'),
-                                  action: SnackBarAction(
-                                    label: '보기',
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) => WrongNotePage()),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          // 2️⃣ 닫기 버튼
-                          TextButton(
-                            child: const Text('닫기'),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
                 ),
                 const SizedBox(width: 16),
                 ElevatedButton(
                   child: const Text('문제저장'),
-                  onPressed: () {
-                    wrongBox.put(widget.question.id, selectedAnswer ?? 0);
-
+                  onPressed: () async {
+                    await _saveToWrongNotes();
+                    if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: const Text('문제가 오답노트에 저장되었습니다.'),
@@ -103,7 +122,7 @@ class _QuestionPageState extends State<QuestionPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                  builder: (_) => WrongNotePage()),
+                                  builder: (_) => const WrongNotePage()),
                             );
                           },
                         ),
@@ -119,7 +138,7 @@ class _QuestionPageState extends State<QuestionPage> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => WrongNotePage()),
+                  MaterialPageRoute(builder: (_) => const WrongNotePage()),
                 );
               },
             ),

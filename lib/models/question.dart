@@ -30,4 +30,32 @@ class Question extends HiveObject {
     required this.correct,
     this.explanation,
   });
+
+  // Firestore → Hive 변환
+  factory Question.fromFirestore(Map<String, dynamic> data) {
+    return Question(
+      id: data['id'],
+      examType: data['examType'],
+      subject: data['subject'],
+      year: data['year'],
+      question: data['question'],
+      choices: List<String>.from(data['choices']),
+      correct: data['correct'],
+      explanation: data['explanation'],
+    );
+  }
+
+  // Hive → Firestore 변환
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'examType': examType,
+      'subject': subject,
+      'year': year,
+      'question': question,
+      'choices': choices,
+      'correct': correct,
+      'explanation': explanation,
+    };
+  }
 }

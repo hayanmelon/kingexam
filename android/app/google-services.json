@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "416895524762",
+    "project_id": "kingexam",
+    "storage_bucket": "kingexam.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:416895524762:android:13270ea0ec950a0de86423",
+        "android_client_info": {
+          "package_name": "com.example.kingexam"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMK0oWsqZ8dg6r8QkIw4RAKNliUm-B4d0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
